@@ -3,6 +3,28 @@
   display: none !important;
 }
 
+/* X Enhancer — Hide "Ask Grok / Explain this post" button on tweets */
+html[data-xenh-hide-grok="true"] article[data-testid="tweet"] button[aria-label*="Grok" i],
+html[data-xenh-hide-grok="true"] article[data-testid="tweet"] button[aria-label*="解释这个帖子"],
+html[data-xenh-hide-grok="true"] article[data-testid="tweet"] button[aria-label*="解釋這則貼文"],
+html[data-xenh-hide-grok="true"] article[data-testid="tweet"] button[aria-label*="Explain this post"],
+html[data-xenh-hide-grok="true"] [data-xenh-grok-hidden="true"] {
+  display: none !important;
+}
+
+/* X Enhancer — Hide "Who to follow" sidebar card */
+html[data-xenh-hide-wtf="true"] aside[aria-label="Who to follow"],
+html[data-xenh-hide-wtf="true"] aside[aria-label="推荐关注"],
+html[data-xenh-hide-wtf="true"] aside[aria-label="推薦跟隨"],
+html[data-xenh-hide-wtf="true"] aside[aria-label="You might like"],
+html[data-xenh-hide-wtf="true"] aside[aria-label="你可能喜欢"],
+html[data-xenh-hide-wtf="true"] aside[aria-label="你可能會喜歡"],
+html[data-xenh-hide-wtf="true"] aside[aria-label="おすすめユーザー"],
+html[data-xenh-hide-wtf="true"] aside[aria-label="팔로우 추천"],
+html[data-xenh-hide-wtf="true"] [data-xenh-wtf-hidden="true"] {
+  display: none !important;
+}
+
 /* X Enhancer — Quick Block button & toast */
 .xqb-btn {
   display: inline-flex;

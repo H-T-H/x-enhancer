@@ -5,7 +5,9 @@ const DEFAULT_SETTINGS = {
   blockWhoToFollow: true,
   blockPremium: false,
   quickBlockEnabled: true,
-  confirmBeforeBlock: false
+  confirmBeforeBlock: false,
+  hideGrokButton: false,
+  hideWhoToFollowModule: false
 };
 
 const KEYS = Object.keys(DEFAULT_SETTINGS);

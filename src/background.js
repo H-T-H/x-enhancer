@@ -8,7 +8,9 @@ const DEFAULT_SETTINGS = {
   blockWhoToFollow: true,
   blockPremium: false,
   quickBlockEnabled: true,
-  confirmBeforeBlock: false
+  confirmBeforeBlock: false,
+  hideGrokButton: false,
+  hideWhoToFollowModule: false
 };
 
 // In-memory per-tab ad-block counters (reset on navigation / close)

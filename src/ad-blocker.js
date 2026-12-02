@@ -13,7 +13,9 @@
     blockTweets: true,
     blockTrends: true,
     blockWhoToFollow: true,
-    blockPremium: false
+    blockPremium: false,
+    hideGrokButton: false,
+    hideWhoToFollowModule: false
   };
 
   let settings = { ...DEFAULT_SETTINGS };
@@ -93,8 +95,97 @@
     }, 300);
   }
 
+  const GROK_BTN_SELECTOR = [
+    'article[data-testid="tweet"] button[aria-label*="Grok" i]',
+    'article[data-testid="tweet"] button[aria-label*="解释这个帖子"]',
+    'article[data-testid="tweet"] button[aria-label*="解釋這則貼文"]',
+    'article[data-testid="tweet"] button[aria-label*="Explain this post"]'
+  ].join(", ");
+
+  const WTF_LABELS = new Set([
+    "who to follow",
+    "推荐关注",
+    "推薦跟隨",
+    "you might like",
+    "你可能喜欢",
+    "你可能會喜歡",
+    "おすすめユーザー",
+    "팔로우 추천"
+  ]);
+
+  function syncUiCleanupAttrs() {
+    if (!document.documentElement) return;
+    if (settings.hideGrokButton) {
+      document.documentElement.setAttribute("data-xenh-hide-grok", "true");
+    } else {
+      document.documentElement.removeAttribute("data-xenh-hide-grok");
+      document.querySelectorAll('[data-xenh-grok-hidden="true"]').forEach((el) => {
+        el.removeAttribute("data-xenh-grok-hidden");
+      });
+    }
+
+    if (settings.hideWhoToFollowModule) {
+      document.documentElement.setAttribute("data-xenh-hide-wtf", "true");
+    } else {
+      document.documentElement.removeAttribute("data-xenh-hide-wtf");
+      document.querySelectorAll('[data-xenh-wtf-hidden="true"]').forEach((el) => {
+        el.removeAttribute("data-xenh-wtf-hidden");
+      });
+    }
+  }
+
+  function hideWhoToFollowCards(root) {
+    if (!settings.hideWhoToFollowModule || !root) return;
+    const asides = root.querySelectorAll("aside");
+    for (let i = 0; i < asides.length; i++) {
+      const aside = asides[i];
+      const label = (aside.getAttribute("aria-label") || "").trim().toLowerCase();
+      const heading = aside.querySelector("h2");
+      const hText = heading ? (heading.textContent || "").trim().toLowerCase() : "";
+      if (WTF_LABELS.has(label) || WTF_LABELS.has(hText)) {
+        // Hide outer single-child card container so border & margin also collapse cleanly
+        const parent = aside.parentElement;
+        if (parent && parent.tagName === "DIV" && parent.children.length === 1) {
+          parent.setAttribute("data-xenh-wtf-hidden", "true");
+        } else {
+          aside.setAttribute("data-xenh-wtf-hidden", "true");
+        }
+      }
+    }
+  }
+
+  function hideGrokButtons(root) {
+    if (!settings.hideGrokButton || !root) return;
+    const btns = root.querySelectorAll(GROK_BTN_SELECTOR);
+    for (let i = 0; i < btns.length; i++) {
+      const btn = btns[i];
+      const article = btn.closest('article[data-testid="tweet"]');
+      const caret = article ? article.querySelector('[data-testid="caret"]') : null;
+      const parent = btn.parentElement;
+      // Hide single-child wrapper div (not caret's parent) to avoid leftover spacing
+      if (
+        parent &&
+        parent.tagName === "DIV" &&
+        parent.children.length === 1 &&
+        (!caret || parent !== caret.parentElement)
+      ) {
+        parent.setAttribute("data-xenh-grok-hidden", "true");
+      } else {
+        btn.setAttribute("data-xenh-grok-hidden", "true");
+      }
+    }
+  }
+
   function scanRoot(root) {
     if (!root || typeof root.querySelectorAll !== "function") return;
+
+    if (settings.hideGrokButton) {
+      hideGrokButtons(root);
+    }
+
+    if (settings.hideWhoToFollowModule) {
+      hideWhoToFollowCards(root);
+    }
 
     if (!settings.adBlockEnabled) {
       unhideAll();
@@ -208,6 +299,7 @@
     if (chrome.storage && chrome.storage.sync) {
       chrome.storage.sync.get(DEFAULT_SETTINGS, (stored) => {
         settings = { ...DEFAULT_SETTINGS, ...stored };
+        syncUiCleanupAttrs();
         scheduleScan();
       });
 
@@ -221,19 +313,22 @@
           }
         }
         if (changed) {
+          syncUiCleanupAttrs();
           if (!settings.adBlockEnabled) {
             unhideAll();
-          } else {
+          }
+          if (settings.adBlockEnabled || settings.hideGrokButton || settings.hideWhoToFollowModule) {
             scheduleScan();
           }
         }
       });
     } else {
+      syncUiCleanupAttrs();
       scheduleScan();
     }
 
     const observer = new MutationObserver((mutations) => {
-      if (!settings.adBlockEnabled) return;
+      if (!settings.adBlockEnabled && !settings.hideGrokButton && !settings.hideWhoToFollowModule) return;
       for (let i = 0; i < mutations.length; i++) {
         if (mutations[i].addedNodes.length > 0) {
           scheduleScan();

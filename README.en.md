@@ -11,6 +11,8 @@ A lightweight Chrome extension (Manifest V3) that enhances **X (x.com / twitter.
 - **Promoted Trends**: Removes sponsored items in Explore and sidebar Trends.
 - **Who to Follow Ads**: Hides promoted accounts in recommendations and search.
 - **Premium Upsell (Optional)**: Hides sidebar *Subscribe to Premium* cards.
+- **Hide "Ask Grok" Button (Optional, off by default)**: Hides the Grok "Explain this post" icon on every tweet, independent of the ad-blocker master toggle.
+- **Hide "Who to follow" Card (Optional, off by default)**: Hides the entire "Who to follow / You might like" sidebar card, independent of the ad-blocker master toggle.
 - **Live Counters**: Per-page badge counter and cumulative blocked count.
 
 ### 2. Quick Block
