@@ -1,0 +1,269 @@
+/**
+ * X Enhancer — Ad Blocker Module
+ * Safely hides ads in X's virtualized timeline without breaking React DOM recycling.
+ */
+(function () {
+  "use strict";
+
+  const Detector = globalThis.XAdDetector;
+  if (!Detector) return;
+
+  const DEFAULT_SETTINGS = {
+    adBlockEnabled: true,
+    blockTweets: true,
+    blockTrends: true,
+    blockWhoToFollow: true,
+    blockPremium: false
+  };
+
+  let settings = { ...DEFAULT_SETTINGS };
+  let blockedCountThisPage = 0;
+  let pendingReportDelta = 0;
+  let reportTimer = null;
+  let scanScheduled = false;
+
+  const hiddenElements = new Set();
+
+  function getHideTarget(el, type) {
+    if (type === "tweet") {
+      const cell = el.closest('[data-testid="cellInnerDiv"]');
+      if (cell) return cell;
+      const placement = el.closest('[data-testid="placementTracking"]');
+      if (placement) return placement;
+      return el;
+    }
+    if (type === "trend" || type === "user") {
+      const cell = el.closest('[data-testid="cellInnerDiv"]');
+      return cell || el;
+    }
+    return el;
+  }
+
+  function hideElement(target, category) {
+    if (!target) return;
+    const alreadyHidden = target.getAttribute("data-xab-hidden") === "true";
+    target.setAttribute("data-xab-hidden", "true");
+    target.setAttribute("data-xab-category", category);
+    hiddenElements.add(target);
+
+    if (!alreadyHidden) {
+      blockedCountThisPage += 1;
+      pendingReportDelta += 1;
+      scheduleReport();
+    }
+  }
+
+  function unhideElement(target) {
+    if (!target) return;
+    target.removeAttribute("data-xab-hidden");
+    target.removeAttribute("data-xab-category");
+    hiddenElements.delete(target);
+  }
+
+  function unhideAll() {
+    for (const el of Array.from(hiddenElements)) {
+      unhideElement(el);
+    }
+    const leftovers = document.querySelectorAll('[data-xab-hidden="true"]');
+    for (let i = 0; i < leftovers.length; i++) {
+      unhideElement(leftovers[i]);
+    }
+  }
+
+  function scheduleReport() {
+    if (reportTimer) return;
+    reportTimer = setTimeout(() => {
+      reportTimer = null;
+      const delta = pendingReportDelta;
+      pendingReportDelta = 0;
+      if (delta > 0 && chrome.runtime && chrome.runtime.sendMessage) {
+        try {
+          chrome.runtime.sendMessage(
+            {
+              type: "AD_BLOCKED",
+              delta,
+              pageCount: blockedCountThisPage
+            },
+            () => {
+              void chrome.runtime.lastError;
+            }
+          );
+        } catch (_) {}
+      }
+    }, 300);
+  }
+
+  function scanRoot(root) {
+    if (!root || typeof root.querySelectorAll !== "function") return;
+
+    if (!settings.adBlockEnabled) {
+      unhideAll();
+      return;
+    }
+
+    // 1. Re-verify previously hidden elements in case X's virtualizer recycled the DOM node
+    for (const target of Array.from(hiddenElements)) {
+      if (!document.contains(target)) {
+        hiddenElements.delete(target);
+        continue;
+      }
+      const cat = target.getAttribute("data-xab-category");
+      if (cat === "tweet") {
+        if (!settings.blockTweets) {
+          unhideElement(target);
+          continue;
+        }
+        const article = target.matches('article[data-testid="tweet"]')
+          ? target
+          : target.querySelector('article[data-testid="tweet"]');
+        if (article && !Detector.isPromotedTweet(article)) {
+          unhideElement(target);
+        }
+      } else if (cat === "trend") {
+        if (!settings.blockTrends) {
+          unhideElement(target);
+          continue;
+        }
+        const trend = target.matches('[data-testid="trend"]')
+          ? target
+          : target.querySelector('[data-testid="trend"]');
+        if (trend && !Detector.isPromotedTrend(trend)) {
+          unhideElement(target);
+        }
+      } else if (cat === "user") {
+        if (!settings.blockWhoToFollow) {
+          unhideElement(target);
+          continue;
+        }
+        const userCell = target.matches('[data-testid="UserCell"]')
+          ? target
+          : target.querySelector('[data-testid="UserCell"]');
+        if (userCell && !Detector.isPromotedUserCell(userCell)) {
+          unhideElement(target);
+        }
+      } else if (cat === "premium") {
+        if (!settings.blockPremium || !Detector.isPremiumUpsell(target)) {
+          unhideElement(target);
+        }
+      }
+    }
+
+    // 2. Scan tweets
+    if (settings.blockTweets) {
+      const tweets = root.querySelectorAll('article[data-testid="tweet"]');
+      for (let i = 0; i < tweets.length; i++) {
+        const article = tweets[i];
+        if (Detector.isPromotedTweet(article)) {
+          hideElement(getHideTarget(article, "tweet"), "tweet");
+        }
+      }
+    }
+
+    // 3. Scan trends
+    if (settings.blockTrends) {
+      const trends = root.querySelectorAll('[data-testid="trend"]');
+      for (let i = 0; i < trends.length; i++) {
+        const trend = trends[i];
+        if (Detector.isPromotedTrend(trend)) {
+          hideElement(getHideTarget(trend, "trend"), "trend");
+        }
+      }
+    }
+
+    // 4. Scan promoted accounts ("Who to follow" / search results)
+    if (settings.blockWhoToFollow) {
+      const users = root.querySelectorAll('[data-testid="UserCell"]');
+      for (let i = 0; i < users.length; i++) {
+        const userCell = users[i];
+        if (Detector.isPromotedUserCell(userCell)) {
+          hideElement(getHideTarget(userCell, "user"), "user");
+        }
+      }
+    }
+
+    // 5. Optional: X Premium upsell banners in sidebar
+    if (settings.blockPremium) {
+      const asides = root.querySelectorAll("aside");
+      for (let i = 0; i < asides.length; i++) {
+        const aside = asides[i];
+        if (Detector.isPremiumUpsell(aside)) {
+          hideElement(aside, "premium");
+        }
+      }
+    }
+  }
+
+  function scheduleScan() {
+    if (scanScheduled) return;
+    scanScheduled = true;
+    requestAnimationFrame(() => {
+      scanScheduled = false;
+      if (document.body) {
+        scanRoot(document.body);
+      }
+    });
+  }
+
+  function loadSettingsAndStart() {
+    if (chrome.storage && chrome.storage.sync) {
+      chrome.storage.sync.get(DEFAULT_SETTINGS, (stored) => {
+        settings = { ...DEFAULT_SETTINGS, ...stored };
+        scheduleScan();
+      });
+
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area !== "sync") return;
+        let changed = false;
+        for (const key of Object.keys(DEFAULT_SETTINGS)) {
+          if (changes[key]) {
+            settings[key] = changes[key].newValue;
+            changed = true;
+          }
+        }
+        if (changed) {
+          if (!settings.adBlockEnabled) {
+            unhideAll();
+          } else {
+            scheduleScan();
+          }
+        }
+      });
+    } else {
+      scheduleScan();
+    }
+
+    const observer = new MutationObserver((mutations) => {
+      if (!settings.adBlockEnabled) return;
+      for (let i = 0; i < mutations.length; i++) {
+        if (mutations[i].addedNodes.length > 0) {
+          scheduleScan();
+          return;
+        }
+      }
+    });
+
+    const startObserver = () => {
+      if (!document.documentElement) return;
+      observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true
+      });
+      scheduleScan();
+    };
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", startObserver, { once: true });
+    }
+    startObserver();
+
+    if (chrome.runtime && chrome.runtime.onMessage) {
+      chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+        if (msg && msg.type === "GET_PAGE_COUNT") {
+          sendResponse({ pageCount: blockedCountThisPage });
+        }
+      });
+    }
+  }
+
+  loadSettingsAndStart();
+})();

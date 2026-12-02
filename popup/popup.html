@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X Enhancer</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/icon48.png" alt="Logo" class="logo" />
+        <div>
+          <h1>X Enhancer</h1>
+          <p class="subtitle" id="statusText">广告屏蔽 · 一键屏蔽 运行中</p>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" type="button" data-tab="adblock" role="tab" aria-selected="true">
+        广告屏蔽
+      </button>
+      <button class="tab-btn" type="button" data-tab="quickblock" role="tab" aria-selected="false">
+        一键屏蔽
+        <span class="badge" id="historyBadge" hidden>0</span>
+      </button>
+    </nav>
+
+    <!-- Tab 1: 广告屏蔽 -->
+    <main class="tab-panel active" id="panel-adblock">
+      <section class="card">
+        <div class="option-row">
+          <div class="option-info">
+            <span class="option-title">开启广告屏蔽</span>
+            <span class="option-desc">自动隐藏推广内容，不影响时间线滚动</span>
+          </div>
+          <label class="switch" title="开启或暂停广告屏蔽">
+            <input type="checkbox" id="adBlockEnabled" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="stats">
+        <div class="stat-card">
+          <span class="stat-value" id="pageCount">0</span>
+          <span class="stat-label">本页已屏蔽</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="totalCount">0</span>
+          <span class="stat-label">累计已屏蔽</span>
+        </div>
+      </section>
+
+      <section class="card options" id="adOptionsList">
+        <div class="option-row">
+          <div class="option-info">
+            <span class="option-title">信息流推广帖子</span>
+            <span class="option-desc">屏蔽时间线、回复和搜索中的 Ad / 广告帖</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="blockTweets" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="option-row">
+          <div class="option-info">
+            <span class="option-title">热门趋势广告</span>
+            <span class="option-desc">屏蔽探索页与侧边栏的推广趋势</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="blockTrends" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="option-row">
+          <div class="option-info">
+            <span class="option-title">推荐关注广告</span>
+            <span class="option-desc">屏蔽「推荐关注」中的推广账号</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="blockWhoToFollow" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="option-row">
+          <div class="option-info">
+            <span class="option-title">Premium 订阅推广</span>
+            <span class="option-desc">隐藏侧边栏的 Subscribe to Premium 卡片</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="blockPremium" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span class="version">v1.0.0 · x.com / twitter.com</span>
+        <button id="resetStats" class="action-btn" type="button">重置统计</button>
+      </footer>
+    </main>
+
+    <!-- Tab 2: 一键屏蔽 -->
+    <main class="tab-panel" id="panel-quickblock">
+      <section class="card options">
+        <div class="option-row">
+          <div class="option-info">
+            <span class="option-title">显示一键屏蔽按钮</span>
+            <span class="option-desc">在每条推文右上角「…」旁显示屏蔽图标</span>
+          </div>
+          <label class="switch" title="显示或隐藏推文屏蔽按钮">
+            <input type="checkbox" id="quickBlockEnabled" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="option-row" id="confirmRow">
+          <div class="option-info">
+            <span class="option-title">屏蔽前弹出确认</span>
+            <span class="option-desc">防止误触，点击后先二次确认</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="confirmBeforeBlock" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="card history-card">
+        <div class="history-header">
+          <span class="option-title">最近屏蔽记录</span>
+          <button id="clearHistory" class="action-btn" type="button">清空记录</button>
+        </div>
+        <p class="history-tip">取消屏蔽可在推文折叠条点击「撤销」或前往对方主页</p>
+        <ul class="history-list" id="historyList"></ul>
+      </section>
+
+      <footer class="footer">
+        <span class="version">v1.0.0 · x.com / twitter.com</span>
+      </footer>
+    </main>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

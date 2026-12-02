@@ -1,0 +1,50 @@
+# X Enhancer
+
+A lightweight Chrome extension (Manifest V3) that enhances **X (x.com / twitter.com)** with modular **Ad Blocking** and **One-Click User Blocking** in one unified dark-themed popup.
+
+## Features
+
+### 1. Ad Blocker（广告屏蔽）
+- **Promoted Tweets**: Hides sponsored/ad posts in timelines, replies, and search results without breaking React's virtualized DOM recycling.
+- **Promoted Trends**: Removes sponsored items in Explore and sidebar Trends.
+- **Who to Follow Ads**: Hides promoted accounts in recommendations and search.
+- **Premium Upsell (Optional)**: Hides sidebar *Subscribe to Premium* cards.
+- **Live Counters**: Per-page badge counter and cumulative blocked count.
+
+### 2. Quick Block（一键屏蔽）
+- **One-Click Block Button**: Inserts a clean block button directly beside the top-right `…` caret menu on every tweet (waits for the caret to mount so it never jumps position).
+- **Instant Collapse & Undo**: Blocks the author via X's web API, collapses all visible tweets by that user, and shows an inline **Undo** bar.
+- **Live Toggle & Confirmation**: Show/hide the block button in real time from the popup, with an optional confirmation dialog to prevent misclicks.
+- **Recent Block History**: View and clear recently blocked accounts inside the popup.
+
+## Installation (Developer Mode)
+
+1. Clone or download this repository:
+   ```bash
+   git clone https://github.com/H-T-H/x-enhancer.git
+   ```
+2. Open Chrome and navigate to `chrome://extensions/`.
+3. Enable **Developer mode** in the top-right corner.
+4. Click **Load unpacked** and select the `x-enhancer` folder.
+
+## Project Structure
+
+```
+x-enhancer/
+├── manifest.json          # Chrome Extension Manifest V3
+├── icons/                 # Extension icons (16 / 48 / 128)
+├── popup/
+│   ├── popup.html         # Unified tabbed popup UI
+│   ├── popup.css          # X dark-theme styling
+│   └── popup.js           # Settings, stats & block history logic
+└── src/
+    ├── background.js      # Service worker (settings defaults, badge & stats)
+    ├── ad-detector.js     # Ad heuristics (tweets, trends, accounts, upsells)
+    ├── ad-blocker.js      # Safe DOM hiding & MutationObserver
+    ├── quick-block.js     # Caret-anchored block button & X API integration
+    └── content.css        # Shared content styles
+```
+
+## License
+
+MIT

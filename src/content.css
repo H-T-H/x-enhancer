@@ -1,0 +1,74 @@
+/* X Enhancer — Ad Blocker: safe hiding rules for virtualized timelines */
+[data-xab-hidden="true"] {
+  display: none !important;
+}
+
+/* X Enhancer — Quick Block button & toast */
+.xqb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(113, 118, 123);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.xqb-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.xqb-btn:hover {
+  background: rgba(244, 33, 46, 0.1);
+  color: rgb(244, 33, 46);
+}
+.xqb-btn.xqb-busy {
+  opacity: 0.4;
+  cursor: wait;
+}
+.xqb-hidden {
+  display: none !important;
+}
+.xqb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  font: 14px -apple-system, "Segoe UI", sans-serif;
+  color: rgb(113, 118, 123);
+  border-bottom: 1px solid rgba(113, 118, 123, 0.2);
+}
+.xqb-undo {
+  border: 1px solid rgb(29, 155, 240);
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(29, 155, 240);
+  padding: 2px 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.xqb-undo:disabled {
+  opacity: 0.5;
+}
+.xqb-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  z-index: 99999;
+  padding: 10px 18px;
+  border-radius: 6px;
+  background: rgb(29, 155, 240);
+  color: #fff;
+  font: 14px -apple-system, "Segoe UI", sans-serif;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+}
+.xqb-toast-error {
+  background: rgb(244, 33, 46);
+}
