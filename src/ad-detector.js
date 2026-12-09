@@ -49,8 +49,24 @@
     /^promocionado\s+por\b/i,
     /^sponsorisé\s+par\b/i,
     /^gesponsert\s+von\b/i,
-    /^promovido\s+por\b/i
+    /^promovido\s+por\b/i,
+    // New x-web app footer label, e.g. "来自 guga.cloud 的广告" / "Ad from example.com"
+    /^来自.+的广告$/,
+    /^來自.+的廣告$/,
+    /^ad\s+(?:from|by)\s+\S/i,
+    /^.+からの広告$/,
+    /^.+의\s*광고$/,
+    /^anuncio\s+de\s+\S/i,
+    /^annonce\s+de\s+\S/i,
+    /^anzeige\s+von\s+\S/i,
+    /^anúncio\s+de\s+\S/i
   ];
+
+  // Cheap prefilter so only text nodes that could be part of an ad label are examined.
+  const AD_KEYWORD_RE = /\bad\b|promot|广告|廣告|推广|推廣|プロモ|広告|광고|프로모션|anunc|promoc|annonce|sponsor|anzeige|gesponsert|promov|reklam|реклам|продвиг|promow|iklan|โฆษณา|quảng|إعلان|مُروَّج/i;
+
+  // Max ancestor levels above a text node to test, so "来自 <a>guga.cloud</a> 的广告" is read as one label.
+  const LABEL_ANCESTOR_DEPTH = 3;
 
   // X's classic promoted arrow-in-box SVG path prefix
   const PROMOTED_SVG_PATH_SNIPPET = "M19.498 3h-15c-1.381 0-2.5 1.12-2.5 2.5v13";
@@ -108,14 +124,25 @@
     return false;
   }
 
-  // Leaf text nodes that could hold an ad badge: legacy uses <span>, the new app also uses bare <div>.
+  // Ad badges are short labels; the new app may split one across elements
+  // (text + link + text), so test each candidate text node's nearest ancestors too.
   function hasAdLabel(container, skipUserContent) {
-    const els = container.querySelectorAll("span, div");
-    for (let i = 0; i < els.length; i++) {
-      const el = els[i];
-      if (el.childElementCount > 0) continue;
-      if (skipUserContent && isInsideExcludedContent(el, container)) continue;
-      if (isAdLabelText(el.textContent)) return true;
+    const doc = container.ownerDocument || document;
+    const walker = doc.createTreeWalker(container, 4 /* NodeFilter.SHOW_TEXT */);
+    const tested = new Set();
+    let node;
+    while ((node = walker.nextNode())) {
+      const value = node.nodeValue;
+      if (!value || value.length > 60 || !AD_KEYWORD_RE.test(value)) continue;
+      let el = node.parentElement;
+      for (let depth = 0; el && depth < LABEL_ANCESTOR_DEPTH; depth++) {
+        if (tested.has(el)) break;
+        tested.add(el);
+        if (skipUserContent && isInsideExcludedContent(el, container)) break;
+        if (isAdLabelText(el.textContent)) return true;
+        if (el === container) break;
+        el = el.parentElement;
+      }
     }
     return false;
   }
