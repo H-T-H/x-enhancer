@@ -57,8 +57,25 @@
     const legacyCell = el.closest('[data-testid="cellInnerDiv"]');
     if (legacyCell) return legacyCell;
     const li = el.closest("li");
-    if (li && li.parentElement && li.parentElement.tagName === "UL") return li;
-    return el;
+    if (!li || !li.parentElement || li.parentElement.tagName !== "UL") return el;
+    // A conversation thread puts several posts in one <li>; climb only while the
+    // container still holds this single post so neighbours stay visible.
+    let target = el;
+    while (target !== li) {
+      const parent = target.parentElement;
+      if (!parent || countPosts(parent) > 1) break;
+      target = parent;
+    }
+    return target;
+  }
+
+  function countPosts(el) {
+    let n = 0;
+    const list = el.querySelectorAll("article");
+    for (let i = 0; i < list.length; i++) {
+      if (isPost(list[i]) && ++n > 1) break;
+    }
+    return n;
   }
 
   function getAuthor(article) {
