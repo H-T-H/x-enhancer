@@ -176,14 +176,30 @@
   }
 
   // Sidebar / inline modules with a heading: legacy uses <aside>, the new app uses <section>.
+  // A container that holds posts is a timeline (or wraps one), never a module.
   function getModules(rootEl) {
-    return Array.from(rootEl.querySelectorAll("aside, section"));
+    return Array.from(rootEl.querySelectorAll("aside, section")).filter((mod) => !containsPost(mod));
   }
 
+  function containsPost(el) {
+    const list = el.querySelectorAll("article");
+    for (let i = 0; i < list.length; i++) {
+      if (isPost(list[i])) return true;
+    }
+    return false;
+  }
+
+  // Only the module's own heading counts; a nested module's heading must not name its parent.
   function moduleTitle(mod) {
     const label = (mod.getAttribute("aria-label") || "").trim();
-    const heading = mod.querySelector("h2, h3");
-    const hText = heading ? (heading.textContent || "").trim() : "";
+    let hText = "";
+    const headings = mod.querySelectorAll("h2, h3");
+    for (let i = 0; i < headings.length; i++) {
+      if (headings[i].closest("aside, section") === mod) {
+        hText = (headings[i].textContent || "").trim();
+        break;
+      }
+    }
     return { label, heading: hText };
   }
 
@@ -224,6 +240,7 @@
     getTrends,
     getUserCells,
     getModules,
+    containsPost,
     moduleTitle,
     myHandle,
     isNewApp

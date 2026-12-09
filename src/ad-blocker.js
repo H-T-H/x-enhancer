@@ -156,7 +156,12 @@
       if (WTF_LABELS.has(label) || WTF_LABELS.has(hText)) {
         // Hide outer single-child card container so border & margin also collapse cleanly
         const parent = aside.parentElement;
-        if (parent && parent.tagName === "DIV" && parent.children.length === 1) {
+        if (
+          parent &&
+          parent.tagName === "DIV" &&
+          parent.children.length === 1 &&
+          !Dom.containsPost(parent)
+        ) {
           parent.setAttribute("data-xenh-wtf-hidden", "true");
         } else {
           aside.setAttribute("data-xenh-wtf-hidden", "true");
