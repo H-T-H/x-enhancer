@@ -109,19 +109,43 @@
   // New x-web app renders icons as <use href="#icon-..."> sprites or data-icon attributes.
   const PROMOTED_ICON_SELECTOR = 'use[href*="promoted" i], [data-icon*="promoted" i]';
 
+  // Post controls (e.g. the "推广 / Promote" button X shows on your own posts) are never ad badges.
+  const CONTROL_SELECTOR = [
+    "button",
+    '[role="button"]',
+    '[role="menuitem"]',
+    '[role="group"]',
+    "[data-engagement-action]",
+    'a[href*="quick_promote"]',
+    'a[href*="ads.x.com"]',
+    'a[href*="ads.twitter.com"]',
+    'a[href*="/i/ads"]'
+  ].join(", ");
+
+  function isInsideControl(el, container) {
+    const ctl = el.closest ? el.closest(CONTROL_SELECTOR) : null;
+    return !!ctl && ctl !== container && container.contains(ctl);
+  }
+
+  // Why the last positive check matched; surfaced as data-xab-reason for debugging.
+  let lastReason = "";
+
   function hasPromotedSvg(container) {
     const paths = container.querySelectorAll("svg path");
     for (let i = 0; i < paths.length; i++) {
       const d = paths[i].getAttribute("d") || "";
       if (d.startsWith(PROMOTED_SVG_PATH_SNIPPET)) {
-        if (!isInsideExcludedContent(paths[i], container)) {
+        if (!isInsideExcludedContent(paths[i], container) && !isInsideControl(paths[i], container)) {
+          lastReason = "svg";
           return true;
         }
       }
     }
     const icons = container.querySelectorAll(PROMOTED_ICON_SELECTOR);
     for (let i = 0; i < icons.length; i++) {
-      if (!isInsideExcludedContent(icons[i], container)) return true;
+      if (isInsideExcludedContent(icons[i], container) || isInsideControl(icons[i], container)) continue;
+      lastReason = "icon:" + (icons[i].getAttribute("href") || icons[i].getAttribute("data-icon"));
+      return true;
     }
     return false;
   }
@@ -137,11 +161,15 @@
       const value = node.nodeValue;
       if (!value || value.length > 60 || !AD_KEYWORD_RE.test(value)) continue;
       let el = node.parentElement;
+      if (el && isInsideControl(el, container)) continue;
       for (let depth = 0; el && depth < LABEL_ANCESTOR_DEPTH; depth++) {
         if (tested.has(el)) break;
         tested.add(el);
         if (skipUserContent && isInsideExcludedContent(el, container)) break;
-        if (isAdLabelText(el.textContent)) return true;
+        if (isAdLabelText(el.textContent)) {
+          lastReason = "label:" + el.textContent.replace(/\s+/g, " ").trim();
+          return true;
+        }
         if (el === container) break;
         el = el.parentElement;
       }
@@ -161,6 +189,7 @@
       const cell = article.closest('[data-testid="cellInnerDiv"]');
       const placement = article.closest('[data-testid="placementTracking"]');
       if (placement && (!cell || cell.contains(placement))) {
+        lastReason = "placementTracking";
         return true;
       }
     }
@@ -175,13 +204,16 @@
       return true;
     }
 
-    // 4. Ad disclosure links outside tweet text
+    // 4. Ad disclosure links outside tweet text. Legacy markup only: on the new app,
+    //    your own posts carry a "Promote" link to the ads site, so this would hide them.
+    if (article.getAttribute("data-testid") !== "tweet") return false;
     const links = article.querySelectorAll("a[href]");
     for (let i = 0; i < links.length; i++) {
       const link = links[i];
-      if (isInsideExcludedContent(link, article)) continue;
+      if (isInsideExcludedContent(link, article) || isInsideControl(link, article)) continue;
       const href = link.getAttribute("href") || "";
       if (AD_LINK_PATTERN.test(href)) {
+        lastReason = "link:" + href.slice(0, 80);
         return true;
       }
     }
@@ -225,6 +257,7 @@
       label.includes("訂閱")
     ) {
       if (asideEl.querySelector('a[href*="/i/premium_sign_up"]')) {
+        lastReason = "premium";
         return true;
       }
     }
@@ -237,7 +270,8 @@
     isPromotedTweet,
     isPromotedTrend,
     isPromotedUserCell,
-    isPremiumUpsell
+    isPremiumUpsell,
+    getLastReason: () => lastReason
   };
 
   if (typeof module !== "undefined" && module.exports) {

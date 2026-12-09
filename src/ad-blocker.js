@@ -46,6 +46,9 @@
     const alreadyHidden = target.getAttribute("data-xab-hidden") === "true";
     target.setAttribute("data-xab-hidden", "true");
     target.setAttribute("data-xab-category", category);
+    if (Detector.getLastReason) {
+      target.setAttribute("data-xab-reason", Detector.getLastReason() || category);
+    }
     hiddenElements.add(target);
 
     if (!alreadyHidden) {
@@ -59,6 +62,7 @@
     if (!target) return;
     target.removeAttribute("data-xab-hidden");
     target.removeAttribute("data-xab-category");
+    target.removeAttribute("data-xab-reason");
     hiddenElements.delete(target);
   }
 
