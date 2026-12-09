@@ -70,6 +70,8 @@
   }
 
   function isInsideExcludedContent(el, rootEl) {
+    const Dom = root.XEDom;
+    if (Dom) return Dom.isUserContent(el, rootEl);
     let cur = el;
     while (cur && cur !== rootEl) {
       const testId = cur.getAttribute ? cur.getAttribute("data-testid") : null;
@@ -86,6 +88,9 @@
     return false;
   }
 
+  // New x-web app renders icons as <use href="#icon-..."> sprites or data-icon attributes.
+  const PROMOTED_ICON_SELECTOR = 'use[href*="promoted" i], [data-icon*="promoted" i]';
+
   function hasPromotedSvg(container) {
     const paths = container.querySelectorAll("svg path");
     for (let i = 0; i < paths.length; i++) {
@@ -95,6 +100,22 @@
           return true;
         }
       }
+    }
+    const icons = container.querySelectorAll(PROMOTED_ICON_SELECTOR);
+    for (let i = 0; i < icons.length; i++) {
+      if (!isInsideExcludedContent(icons[i], container)) return true;
+    }
+    return false;
+  }
+
+  // Leaf text nodes that could hold an ad badge: legacy uses <span>, the new app also uses bare <div>.
+  function hasAdLabel(container, skipUserContent) {
+    const els = container.querySelectorAll("span, div");
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (el.childElementCount > 0) continue;
+      if (skipUserContent && isInsideExcludedContent(el, container)) continue;
+      if (isAdLabelText(el.textContent)) return true;
     }
     return false;
   }
@@ -121,15 +142,8 @@
     }
 
     // 3. Ad badge text check (e.g., "Ad", "广告", "プロモーション", "Promoted by ...")
-    const spans = article.querySelectorAll("span");
-    for (let i = 0; i < spans.length; i++) {
-      const span = spans[i];
-      // Only check leaf-like spans (no nested spans) to avoid matching concatenated text
-      if (span.querySelector("span")) continue;
-      if (isInsideExcludedContent(span, article)) continue;
-      if (isAdLabelText(span.textContent)) {
-        return true;
-      }
+    if (hasAdLabel(article, true)) {
+      return true;
     }
 
     // 4. Ad disclosure links outside tweet text
@@ -152,16 +166,7 @@
   function isPromotedTrend(trendEl) {
     if (!trendEl) return false;
     if (hasPromotedSvg(trendEl)) return true;
-
-    const spans = trendEl.querySelectorAll("span");
-    for (let i = 0; i < spans.length; i++) {
-      const span = spans[i];
-      if (span.querySelector("span")) continue;
-      if (isAdLabelText(span.textContent)) {
-        return true;
-      }
-    }
-    return false;
+    return hasAdLabel(trendEl, false);
   }
 
   /**
@@ -170,17 +175,7 @@
   function isPromotedUserCell(userCell) {
     if (!userCell) return false;
     if (hasPromotedSvg(userCell)) return true;
-
-    const spans = userCell.querySelectorAll("span");
-    for (let i = 0; i < spans.length; i++) {
-      const span = spans[i];
-      if (span.querySelector("span")) continue;
-      if (isInsideExcludedContent(span, userCell)) continue;
-      if (isAdLabelText(span.textContent)) {
-        return true;
-      }
-    }
-    return false;
+    return hasAdLabel(userCell, true);
   }
 
   /**
@@ -188,7 +183,12 @@
    */
   function isPremiumUpsell(asideEl) {
     if (!asideEl) return false;
-    const label = (asideEl.getAttribute("aria-label") || "").toLowerCase();
+    const heading = asideEl.querySelector("h2, h3");
+    const label = (
+      (asideEl.getAttribute("aria-label") || "") +
+      " " +
+      (heading ? heading.textContent || "" : "")
+    ).toLowerCase();
     if (
       label.includes("subscribe to premium") ||
       label.includes("premium") ||

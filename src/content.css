@@ -4,10 +4,12 @@
 }
 
 /* X Enhancer — Hide "Ask Grok / Explain this post" button on tweets */
-html[data-xenh-hide-grok="true"] article[data-testid="tweet"] button[aria-label*="Grok" i],
-html[data-xenh-hide-grok="true"] article[data-testid="tweet"] button[aria-label*="解释这个帖子"],
-html[data-xenh-hide-grok="true"] article[data-testid="tweet"] button[aria-label*="解釋這則貼文"],
-html[data-xenh-hide-grok="true"] article[data-testid="tweet"] button[aria-label*="Explain this post"],
+html[data-xenh-hide-grok="true"] article button[aria-label*="Grok" i],
+html[data-xenh-hide-grok="true"] article button[aria-label*="解释这个帖子"],
+html[data-xenh-hide-grok="true"] article button[aria-label*="解釋這則貼文"],
+html[data-xenh-hide-grok="true"] article button[aria-label*="Explain this post"],
+html[data-xenh-hide-grok="true"] article button:has(use[href*="grok" i]),
+html[data-xenh-hide-grok="true"] article button:has([data-icon*="grok" i]),
 html[data-xenh-hide-grok="true"] [data-xenh-grok-hidden="true"] {
   display: none !important;
 }
@@ -40,6 +42,12 @@ html[data-xenh-hide-wtf="true"] [data-xenh-wtf-hidden="true"] {
   color: rgb(113, 118, 123);
   cursor: pointer;
   flex-shrink: 0;
+}
+/* New x-web header row: match its 32px ghost buttons, which use -my-2 to keep the row height */
+.xqb-btn.xqb-btn-xweb {
+  width: 32px;
+  height: 32px;
+  margin: -8px 0;
 }
 .xqb-btn svg {
   width: 18px;

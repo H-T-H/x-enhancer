@@ -6,7 +6,8 @@
   "use strict";
 
   const Detector = globalThis.XAdDetector;
-  if (!Detector) return;
+  const Dom = globalThis.XEDom;
+  if (!Detector || !Dom) return;
 
   const DEFAULT_SETTINGS = {
     adBlockEnabled: true,
@@ -28,15 +29,14 @@
 
   function getHideTarget(el, type) {
     if (type === "tweet") {
-      const cell = el.closest('[data-testid="cellInnerDiv"]');
-      if (cell) return cell;
+      const cell = Dom.getCell(el);
+      if (cell !== el) return cell;
       const placement = el.closest('[data-testid="placementTracking"]');
       if (placement) return placement;
       return el;
     }
     if (type === "trend" || type === "user") {
-      const cell = el.closest('[data-testid="cellInnerDiv"]');
-      return cell || el;
+      return Dom.getCell(el);
     }
     return el;
   }
@@ -95,11 +95,14 @@
     }, 300);
   }
 
+  // `article` alone covers both clients; the icon selectors are for the new app's sprite icons.
   const GROK_BTN_SELECTOR = [
-    'article[data-testid="tweet"] button[aria-label*="Grok" i]',
-    'article[data-testid="tweet"] button[aria-label*="解释这个帖子"]',
-    'article[data-testid="tweet"] button[aria-label*="解釋這則貼文"]',
-    'article[data-testid="tweet"] button[aria-label*="Explain this post"]'
+    'article button[aria-label*="Grok" i]',
+    'article button[aria-label*="解释这个帖子"]',
+    'article button[aria-label*="解釋這則貼文"]',
+    'article button[aria-label*="Explain this post"]',
+    'article button:has(use[href*="grok" i])',
+    'article button:has([data-icon*="grok" i])'
   ].join(", ");
 
   const WTF_LABELS = new Set([
@@ -112,6 +115,10 @@
     "おすすめユーザー",
     "팔로우 추천"
   ]);
+
+  function normalizeTitle(text) {
+    return (text || "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+  }
 
   function syncUiCleanupAttrs() {
     if (!document.documentElement) return;
@@ -136,12 +143,12 @@
 
   function hideWhoToFollowCards(root) {
     if (!settings.hideWhoToFollowModule || !root) return;
-    const asides = root.querySelectorAll("aside");
-    for (let i = 0; i < asides.length; i++) {
-      const aside = asides[i];
-      const label = (aside.getAttribute("aria-label") || "").trim().toLowerCase();
-      const heading = aside.querySelector("h2");
-      const hText = heading ? (heading.textContent || "").trim().toLowerCase() : "";
+    const modules = Dom.getModules(root);
+    for (let i = 0; i < modules.length; i++) {
+      const aside = modules[i];
+      const title = Dom.moduleTitle(aside);
+      const label = normalizeTitle(title.label);
+      const hText = normalizeTitle(title.heading);
       if (WTF_LABELS.has(label) || WTF_LABELS.has(hText)) {
         // Hide outer single-child card container so border & margin also collapse cleanly
         const parent = aside.parentElement;
@@ -159,8 +166,9 @@
     const btns = root.querySelectorAll(GROK_BTN_SELECTOR);
     for (let i = 0; i < btns.length; i++) {
       const btn = btns[i];
-      const article = btn.closest('article[data-testid="tweet"]');
-      const caret = article ? article.querySelector('[data-testid="caret"]') : null;
+      const article = btn.closest("article");
+      const caret = article ? Dom.getMenuButton(article) : null;
+      if (caret === btn) continue;
       const parent = btn.parentElement;
       // Hide single-child wrapper div (not caret's parent) to avoid leftover spacing
       if (
@@ -204,9 +212,7 @@
           unhideElement(target);
           continue;
         }
-        const article = target.matches('article[data-testid="tweet"]')
-          ? target
-          : target.querySelector('article[data-testid="tweet"]');
+        const article = Dom.getPosts(target)[0];
         if (article && !Detector.isPromotedTweet(article)) {
           unhideElement(target);
         }
@@ -215,9 +221,9 @@
           unhideElement(target);
           continue;
         }
-        const trend = target.matches('[data-testid="trend"]')
+        const trend = target.matches('[data-testid="trend"], [role="link"][data-href]')
           ? target
-          : target.querySelector('[data-testid="trend"]');
+          : Dom.getTrends(target)[0];
         if (trend && !Detector.isPromotedTrend(trend)) {
           unhideElement(target);
         }
@@ -226,9 +232,9 @@
           unhideElement(target);
           continue;
         }
-        const userCell = target.matches('[data-testid="UserCell"]')
+        const userCell = target.matches('[data-testid="UserCell"], [role="link"][data-href]')
           ? target
-          : target.querySelector('[data-testid="UserCell"]');
+          : Dom.getUserCells(target)[0];
         if (userCell && !Detector.isPromotedUserCell(userCell)) {
           unhideElement(target);
         }
@@ -241,7 +247,7 @@
 
     // 2. Scan tweets
     if (settings.blockTweets) {
-      const tweets = root.querySelectorAll('article[data-testid="tweet"]');
+      const tweets = Dom.getPosts(root);
       for (let i = 0; i < tweets.length; i++) {
         const article = tweets[i];
         if (Detector.isPromotedTweet(article)) {
@@ -252,7 +258,7 @@
 
     // 3. Scan trends
     if (settings.blockTrends) {
-      const trends = root.querySelectorAll('[data-testid="trend"]');
+      const trends = Dom.getTrends(root);
       for (let i = 0; i < trends.length; i++) {
         const trend = trends[i];
         if (Detector.isPromotedTrend(trend)) {
@@ -263,7 +269,7 @@
 
     // 4. Scan promoted accounts ("Who to follow" / search results)
     if (settings.blockWhoToFollow) {
-      const users = root.querySelectorAll('[data-testid="UserCell"]');
+      const users = Dom.getUserCells(root);
       for (let i = 0; i < users.length; i++) {
         const userCell = users[i];
         if (Detector.isPromotedUserCell(userCell)) {
@@ -274,7 +280,7 @@
 
     // 5. Optional: X Premium upsell banners in sidebar
     if (settings.blockPremium) {
-      const asides = root.querySelectorAll("aside");
+      const asides = Dom.getModules(root);
       for (let i = 0; i < asides.length; i++) {
         const aside = asides[i];
         if (Detector.isPremiumUpsell(aside)) {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X Enhancer — X 增强插件",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "集成 X (x.com / twitter.com) 广告屏蔽与推文一键屏蔽按钮的增强扩展。",
   "permissions": [
     "storage"
@@ -33,6 +33,7 @@
         "src/content.css"
       ],
       "js": [
+        "src/dom.js",
         "src/ad-detector.js",
         "src/ad-blocker.js"
       ],

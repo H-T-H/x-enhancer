@@ -21,6 +21,10 @@ A lightweight Chrome extension (Manifest V3) that enhances **X (x.com / twitter.
 - **Live Toggle & Confirmation**: Show/hide the block button in real time from the popup, with an optional confirmation dialog to prevent misclicks.
 - **Recent Block History**: View and clear recently blocked accounts inside the popup.
 
+## Old and New X Web App
+
+Since November 2026, X has been moving signed-in users to a rebuilt web app country by country (`<html>` carries `data-app-version`, and the page no longer has any `data-testid` hooks). The same account can get different versions on different devices or networks. `src/dom.js` adapts the extension to both versions automatically.
+
 ## Installation (Developer Mode)
 
 1. Clone or download this repository:
@@ -43,6 +47,7 @@ x-enhancer/
 │   └── popup.js           # Settings, stats & block history logic
 └── src/
     ├── background.js      # Service worker (settings defaults, badge & stats)
+    ├── dom.js             # DOM adapter for the old and new X web apps
     ├── ad-detector.js     # Ad heuristics (tweets, trends, accounts, upsells)
     ├── ad-blocker.js      # Safe DOM hiding & MutationObserver
     ├── quick-block.js     # Caret-anchored block button & X API integration
